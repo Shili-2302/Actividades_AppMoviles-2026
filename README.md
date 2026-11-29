@@ -1,6 +1,6 @@
 # taskflow
 
-Aplicación móvil desarrollada en **Flutter** para gestionar tareas académicas. Carga una lista de tareas desde una API con **Dio**, permite ver el detalle de cada una y abrir un formulario para crear una nueva, con navegación mediante **go_router**.
+Aplicación móvil desarrollada en **Flutter** para gestionar tareas académicas. Carga una lista de tareas desde una API con **Dio**, permite ver el detalle de cada una, crear una nueva, editar su título y eliminarla con confirmación, con navegación mediante **go_router**.
 
 > Proyecto del curso de Flutter — Semana 5, Sesión 9.
 
@@ -10,7 +10,10 @@ Aplicación móvil desarrollada en **Flutter** para gestionar tareas académicas
 - Estados de carga, error (con botón "Reintentar") y lista vacía.
 - Actualización de la lista con el botón de refrescar o deslizando hacia abajo.
 - Pantalla de detalle con título, descripción, prioridad, estado y usuario asignado.
-- Formulario de nueva tarea con validación del título, que devuelve un borrador (`TaskDraft`) a la lista.
+- Formulario de nueva tarea con validación del título, conectado a la API (POST).
+- Edición del título desde el detalle mediante un diálogo (PATCH).
+- Eliminación de tareas con diálogo de confirmación (DELETE).
+- Mensajes de éxito solo después de que la API responde correctamente; si falla, se muestra un mensaje de error.
 - Navegación declarativa con rutas y parámetros (`/task/:id`).
 - Manejo del caso en que la tarea no existe ("No se encontró esta tarea.").
 - Tema Material 3 basado en `ColorScheme.fromSeed` (color índigo).
@@ -37,7 +40,7 @@ lib/
 │   └── app_theme.dart                 # Tema de la app
 └── features/tasks/
     ├── data/
-    │   ├── task_api_service.dart          # Llamadas a la API
+    │   ├── task_api_service.dart          # Llamadas a la API (GET, POST, PATCH, DELETE)
     │   ├── remote_task_repository.dart    # Repositorio remoto
     │   ├── local_task_repository.dart     # Repositorio local
     │   └── task_repository.dart           # Contrato del repositorio
@@ -45,7 +48,7 @@ lib/
     │   └── task.dart                      # Modelo Task
     └── presentation/
         ├── task_list_screen.dart          # Lista de tareas
-        ├── task_detail_screen.dart        # Detalle de tarea
+        ├── task_detail_screen.dart        # Detalle, edición y eliminación
         ├── task_form_screen.dart          # Formulario de nueva tarea
         └── tasks_view_model.dart          # Estado y lógica de la lista
 ```
@@ -74,7 +77,8 @@ La clase `Task` contiene los siguientes campos:
 | `/task/:id` | `TaskDetailScreen` | Detalle de la tarea seleccionada |
 
 - Desde la lista se navega al detalle con `context.push('/task/${task.id}')`. El `id` se lee con `state.pathParameters['id']`.
-- El botón "Nueva tarea" abre el formulario con `context.push<TaskDraft>('/new')` y recibe el borrador al cerrarse.
+- El botón "Nueva tarea" abre el formulario con `context.push<TaskDraft>('/new')`, recibe el borrador al cerrarse y lo envía a la API.
+- Al eliminar una tarea desde el detalle, la app regresa a la lista.
 
 ## Instalación y ejecución
 
@@ -108,13 +112,20 @@ flutter run
 
 - Listar tareas desde la API (GET): hecho.
 - Ver detalle de una tarea: hecho.
-- Formulario con validación: hecho. Por ahora solo devuelve un borrador y **no crea la tarea en el servidor**.
+- Formulario con validación: hecho.
+- Crear tareas (POST): hecho.
+- Editar el título (PATCH): hecho. La descripción y la prioridad se mantienen solo de forma local, porque la API de práctica únicamente conoce `title`, `completed` y `userId`.
+- Eliminar con confirmación (DELETE): hecho.
+
+### Limitación de la API de práctica
+
+La API usada (JSONPlaceholder) simula las respuestas, pero **no guarda los cambios**. Al reiniciar la app los datos vuelven a su estado original. Además, las tareas creadas reciben siempre el mismo id (201), y editarlas o eliminarlas en el servidor devuelve error porque no existen realmente.
 
 ## Próximos pasos
 
-- Crear tareas en el servidor (POST) — sesión 10.
-- Editar y eliminar tareas.
-- Marcar tareas como completadas desde la lista.
+- Manejo de errores de red (sin conexión, error de servidor, validación) con mensajes y reintentos — sesión 10.
+- Pruebas automáticas.
+- Persistencia de preferencias.
 - Filtros por prioridad y estado.
 
 ## Autor
@@ -136,36 +147,4 @@ GitHub: Shili-2302 (https://github.com/Shili-2302)
 1. Como estudiante, quiero listar mis tareas para ver qué debo hacer.
    **Criterio:** la lista muestra título, prioridad y estado de cada tarea (por ejemplo, "Entregar informe de laboratorio – Prioridad: Alta – pendiente").
 2. Como estudiante, quiero abrir una tarea para leer su descripción.
-   **Criterio:** al tocar una tarjeta aparece el detalle de la tarea elegida (por ejemplo, "Subir el PDF a la plataforma antes del viernes").
-3. Como estudiante, quiero crear una tarea para registrar un pendiente.
-   **Criterio:** el formulario guarda una tarea válida y la lista la muestra.
-4. Como estudiante, quiero editar una tarea para corregir sus datos.
-   **Criterio:** los cambios guardados aparecen en lista y detalle.
-5. Como estudiante, quiero eliminar una tarea terminada (como "Crear repositorio en GitHub") para limpiar la lista.
-   **Criterio:** después de confirmar, la tarea desaparece de la lista.
-
-### Modelo de datos
-
-`Task`: `id` (entero único), `title` (texto), `description` (texto), `priority` (Alta, Media o Baja), `isCompleted` (verdadero/falso), `userId` (entero que identifica al usuario de prueba).
-
-### Pantallas previstas
-
-- **Lista:** tarjetas de tareas y acción para crear.
-- **Detalle:** información completa y futuras acciones de editar o eliminar.
-- **Formulario:** campos de título, descripción y prioridad.
-
-### Requisitos no funcionales
-
-- La navegación debe tener textos comprensibles.
-- Un id inexistente debe mostrar un mensaje ("No se encontró esta tarea.") en vez de cerrar la app.
-
-### Contrato de API que necesitaremos
-
-| Método | Ruta | Descripción |
-|--------|------|-------------|
-| GET | `/tasks` | Listar tareas |
-| GET | `/tasks/:id` | Consultar detalle |
-| POST | `/tasks` | Crear tarea |
-| PATCH | `/tasks/:id` | Actualizar tarea |
-| DELETE | `/tasks/:id` | Eliminar tarea |
-
+   **Criterio:** al tocar una tarjeta aparece el
