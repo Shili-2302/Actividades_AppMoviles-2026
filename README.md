@@ -1,6 +1,6 @@
 # taskflow
 
-Aplicación móvil desarrollada en **Flutter** para gestionar tareas académicas. Carga una lista de tareas desde una API con **Dio**, permite ver el detalle de cada una, crear una nueva, editar su título y eliminarla con confirmación, y muestra mensajes claros cuando ocurre un error de red. La navegación usa **go_router**.
+Aplicación móvil desarrollada en **Flutter** para gestionar tareas académicas. Carga una lista de tareas desde una API con **Dio**, permite ver el detalle de cada una, crear una nueva, editar su título y eliminarla con confirmación, y muestra mensajes claros cuando ocurre un error de red. La navegación usa **go_router** y el nombre del usuario se guarda como preferencia local con **shared_preferences**.
 
 > Proyecto del curso de Flutter — Semana 5, Sesión 10.
 
@@ -18,6 +18,7 @@ Aplicación móvil desarrollada en **Flutter** para gestionar tareas académicas
 - **Control de envíos repetidos:** los botones de crear, editar y eliminar se deshabilitan mientras se guarda (`isSaving`).
 - Navegación declarativa con rutas y parámetros (`/task/:id`).
 - Manejo del caso en que la tarea no existe ("No se encontró esta tarea.").
+- **Preferencia de usuario:** el nombre se guarda localmente con `shared_preferences` y se recupera al reiniciar la app.
 - Tema Material 3 basado en `ColorScheme.fromSeed` (color índigo).
 
 ## Manejo de errores
@@ -32,6 +33,18 @@ El Repository traduce los errores técnicos de Dio a `TaskFailure`, y el ViewMod
 | La API devuelve datos con formato inesperado | "La API devolvió datos inesperados." |
 | Cualquier otro fallo | "Ocurrió un problema inesperado." |
 
+## Preferencia de usuario
+
+El nombre de usuario se guarda localmente con `shared_preferences` (`SharedPreferencesAsync`).
+Es una **preferencia local del dispositivo, no una sesión autenticada**: no hay inicio de sesión
+y no se guardan contraseñas ni tokens. Si no hay nombre guardado, la app muestra "Estudiante".
+Se edita desde la pantalla de configuración (ícono de engranaje en la lista de tareas).
+
+- `UserPreferences` (`lib/core/user_preferences.dart`) lee y guarda el nombre de forma asíncrona.
+- `SettingsScreen` (`lib/core/settings_screen.dart`) muestra el campo "Tu nombre" y el botón **Guardar**.
+
+> Al probar en navegador, usa un puerto fijo (`flutter run -d chrome --web-port=5000`): el navegador guarda los datos por dirección y puerto, y si el puerto cambia la preferencia no se verá.
+
 ## Tecnologías
 
 | Tecnología | Versión | Uso |
@@ -41,7 +54,10 @@ El Repository traduce los errores técnicos de Dio a `TaskFailure`, y el ViewMod
 | go_router | ^18.1.3 | Navegación y rutas |
 | provider | ^6.1.5+1 | Gestión de estado (`TasksViewModel`) |
 | dio | ^5.11.1 | Cliente HTTP para consumir la API REST |
+| shared_preferences | ^2.x.x | Guardar el nombre del usuario como preferencia local |
 | flutter_lints | ^6.0.0 | Reglas de estilo y análisis de código (desarrollo) |
+
+> Cambia `^2.x.x` por la versión que aparece en tu `pubspec.yaml`.
 
 ## Estructura del proyecto
 
@@ -52,7 +68,9 @@ lib/
 │   └── taskflow_app.dart              # MaterialApp.router y rutas
 ├── core/
 │   ├── app_theme.dart                 # Tema de la app
-│   └── task_failure.dart              # Excepción con mensaje comprensible
+│   ├── settings_screen.dart           # Pantalla de configuración
+│   ├── task_failure.dart              # Excepción con mensaje comprensible
+│   └── user_preferences.dart          # Lectura y guardado del nombre
 └── features/tasks/
     ├── data/
     │   ├── task_api_service.dart          # Llamadas a la API (GET, POST, PATCH, DELETE)
@@ -90,9 +108,11 @@ La clase `Task` contiene los siguientes campos:
 | `/` | `TaskListScreen` | Lista de tareas |
 | `/new` | `TaskFormScreen` | Formulario de nueva tarea |
 | `/task/:id` | `TaskDetailScreen` | Detalle de la tarea seleccionada |
+| `/settings` | `SettingsScreen` | Configuración del nombre de usuario |
 
 - Desde la lista se navega al detalle con `context.push('/task/${task.id}')`. El `id` se lee con `state.pathParameters['id']`.
 - El botón "Nueva tarea" abre el formulario con `context.push<TaskDraft>('/new')`, recibe el borrador al cerrarse y lo envía a la API.
+- El botón de configuración (engranaje) de la barra superior abre `/settings` con `context.push('/settings')`.
 - Al eliminar una tarea desde el detalle, la app regresa a la lista.
 
 ## Instalación y ejecución
@@ -102,12 +122,13 @@ La clase `Task` contiene los siguientes campos:
 - [Flutter SDK](https://docs.flutter.dev/get-started/install) instalado, con un SDK de Dart `^3.13.7` o superior
 - Un emulador, dispositivo físico o navegador configurado
 - Conexión a internet (la lista se carga desde una API)
+- En Windows, el **Modo de desarrollador** activado para compilar con plugins como `shared_preferences`
 
 ### Pasos
 
 ```bash
 # 1. Clonar el repositorio
-git clone <URL-DE-TU-REPOSITORIO>
+git clone <https://github.com/Shili-2302/Actividades_AppMoviles-2026.git>
 cd taskflow
 
 # 2. Instalar dependencias
@@ -127,6 +148,7 @@ flutter run
 - Eliminar con confirmación (DELETE): hecho.
 - Mensajes de error comprensibles y reintento de carga: hecho.
 - Bloqueo de envíos repetidos mientras se guarda: hecho.
+- Preferencia local del nombre de usuario con `shared_preferences`: hecho.
 
 ### Limitación de la API de práctica
 
@@ -135,7 +157,6 @@ La API usada (JSONPlaceholder) simula las respuestas, pero **no guarda los cambi
 ## Próximos pasos
 
 - Pruebas automáticas con `flutter_test`.
-- Persistencia de preferencias.
 - Búsqueda y filtros por prioridad y estado.
 - Calidad, documentación final y APK de entrega.
 
